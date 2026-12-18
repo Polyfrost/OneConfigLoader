@@ -45,27 +45,29 @@ public abstract class OneConfigLoaderBase extends OneConfigWrapperBase {
 
             File oneconfigFile = provideFile(loaderInfo);
 
-            if (!isInitialized(oneconfigFile) && shouldUpdate()) {
-                JsonElement json = getLoaderRequest("https://api.polyfrost.org/oneconfig/" + loaderInfo.mcVersion + "-" + loaderInfo.modLoader);
-                if (json != null && json.isJsonObject()) {
-                    JsonObject jsonObject = json.getAsJsonObject();
-                    JsonInfo jsonInfo = provideJsonInfo(jsonObject, loaderInfo);
-                    if (jsonInfo.success) {
-                        if (!oneconfigFile.exists() || !jsonInfo.checksum.equals(getChecksum(oneconfigFile))) {
-                            System.out.println("Updating OneConfig " + loaderInfo.stageLoading + "...");
-                            File newLoaderFile = new File(oneconfigFile.getParentFile(), oneconfigFile.getName().substring(0, oneconfigFile.getName().lastIndexOf(".")) + "-NEW.jar");
+            if (!isInitialized(oneconfigFile) && (shouldUpdate() || oneconfigFile.exists())) {
+                if (shouldUpdate()) {
+                    JsonElement json = getLoaderRequest("https://api.polyfrost.org/oneconfig/" + loaderInfo.mcVersion + "-" + loaderInfo.modLoader);
+                    if (json != null && json.isJsonObject()) {
+                        JsonObject jsonObject = json.getAsJsonObject();
+                        JsonInfo jsonInfo = provideJsonInfo(jsonObject, loaderInfo);
+                        if (jsonInfo.success) {
+                            if (!oneconfigFile.exists() || !jsonInfo.checksum.equals(getChecksum(oneconfigFile))) {
+                                System.out.println("Updating OneConfig " + loaderInfo.stageLoading + "...");
+                                File newLoaderFile = new File(oneconfigFile.getParentFile(), oneconfigFile.getName().substring(0, oneconfigFile.getName().lastIndexOf(".")) + "-NEW.jar");
 
-                            downloadFile(jsonInfo.downloadUrl, newLoaderFile);
+                                downloadFile(jsonInfo.downloadUrl, newLoaderFile);
 
-                            if (newLoaderFile.exists() && jsonInfo.checksum.equals(getChecksum(newLoaderFile))) {
-                                try {
-                                    Files.move(newLoaderFile.toPath(), oneconfigFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
-                                    System.out.println("Updated OneConfig " + loaderInfo.stageLoading + "!");
-                                } catch (IOException ignored) {
+                                if (newLoaderFile.exists() && jsonInfo.checksum.equals(getChecksum(newLoaderFile))) {
+                                    try {
+                                        Files.move(newLoaderFile.toPath(), oneconfigFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                                        System.out.println("Updated OneConfig " + loaderInfo.stageLoading + "!");
+                                    } catch (IOException ignored) {
+                                    }
+                                } else {
+                                    if (newLoaderFile.exists()) newLoaderFile.delete();
+                                    System.out.println("Failed to update OneConfig " + loaderInfo.stageLoading + ", trying to continue...");
                                 }
-                            } else {
-                                if (newLoaderFile.exists()) newLoaderFile.delete();
-                                System.out.println("Failed to update OneConfig " + loaderInfo.stageLoading + ", trying to continue...");
                             }
                         }
                     }
