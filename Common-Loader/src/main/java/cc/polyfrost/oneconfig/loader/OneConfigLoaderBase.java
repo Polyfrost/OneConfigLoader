@@ -45,8 +45,8 @@ public abstract class OneConfigLoaderBase extends OneConfigWrapperBase {
 
             File oneconfigFile = provideFile(loaderInfo);
 
-            if (!isInitialized(oneconfigFile)) {
-                if (shouldUpdate() || !oneconfigFile.exists()) {
+            if (!isInitialized(oneconfigFile) && (shouldUpdate() || oneconfigFile.exists())) {
+                if (shouldUpdate()) {
                     JsonElement json = getLoaderRequest("https://api.polyfrost.org/oneconfig/" + loaderInfo.mcVersion + "-" + loaderInfo.modLoader);
                     if (json != null && json.isJsonObject()) {
                         JsonObject jsonObject = json.getAsJsonObject();
